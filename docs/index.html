@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Roth Verdict — Roth Conversion Judge</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#110D18">
+<style>
+:root{--bg:#110D18;--surface:#1B1426;--text:#F1EBF5;--accent:#C5A059;--accent2:#6B4A7A;--muted:#B9AEC4;--line:#3A2E4A}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Georgia,'Times New Roman',serif;line-height:1.5}
+.wrap{max-width:980px;margin:0 auto;padding:28px 18px 60px}
+.eyebrow{color:var(--accent);letter-spacing:.22em;text-transform:uppercase;font-size:.72rem;text-align:center}
+h1{font-size:2.6rem;text-align:center;margin:.2em 0 .1em;font-weight:600}
+.sub{text-align:center;color:var(--muted);font-style:italic;max-width:680px;margin:0 auto 24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;margin:16px 0;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.card h2{color:var(--accent);font-size:1.15rem;letter-spacing:.08em;text-transform:uppercase;margin-top:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:640px){.grid{grid-template-columns:1fr}}
+label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+input,select{width:100%;background:#110D18;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font-family:inherit;font-size:1rem}
+.hero{text-align:center;background:linear-gradient(160deg,#241733,#1B1426);border:1px solid var(--accent)}
+.seal{display:inline-block;border:2px solid var(--accent);color:var(--accent);border-radius:50%;width:165px;height:165px;line-height:1.25;padding:52px 10px 0;font-weight:bold;letter-spacing:.04em;text-transform:uppercase;font-size:.82rem;transform:rotate(-6deg);background:rgba(197,160,89,.08)}
+.bignum{font-size:2.4rem;color:var(--accent);margin:10px 0 2px}
+.bar{display:flex;height:22px;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin:10px 0}
+.bar div{height:100%}
+table{width:100%;border-collapse:collapse;font-size:.92rem}th,td{border-bottom:1px solid var(--line);padding:7px 6px;text-align:right}th:first-child,td:first-child{text-align:left}th{color:var(--accent)}
+button{background:var(--accent2);color:#fff;border:1px solid var(--accent);border-radius:8px;padding:10px 16px;font-family:inherit;cursor:pointer;margin:4px 4px 4px 0}
+button.primary{background:var(--accent);color:#171021;font-weight:bold}
+.presets button{background:transparent;color:var(--accent)}
+.note{color:var(--muted);font-size:.88rem;font-style:italic}
+.saved{font-size:.9rem;color:var(--muted)}textarea{width:100%;min-height:90px;background:#110D18;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px;font-family:inherit}
+</style></head><body><div class="wrap">
+<div class="eyebrow">The Bull Brew · Daily Tool</div>
+<h1>The Roth Verdict</h1>
+<p class="sub">Convert now and pay the tax once — or leave it pre-tax and pay later at a rate nobody can promise you? This judge prices both roads to the same finish line, in after-tax dollars.</p>
+
+<div class="card presets"><h2>Presets</h2><div id="presets"></div></div>
+
+<div class="card"><h2>Your Numbers</h2><div class="grid">
+<div><label>Traditional IRA / 401(k) balance ($)</label><input id="balance" type="number" value="400000"></div>
+<div><label>Amount you're considering converting ($)</label><input id="conv" type="number" value="50000"></div>
+<div><label>Your marginal tax rate today — federal + state (%)</label><input id="rateNow" type="number" step="0.1" value="27"></div>
+<div><label>Expected marginal rate in retirement — federal + state (%)</label><input id="rateRet" type="number" step="0.1" value="22"></div>
+<div><label>Years until you spend this money</label><input id="years" type="number" value="15"></div>
+<div><label>Expected annual return (%)</label><input id="ret" type="number" step="0.1" value="7"></div>
+<div><label>Pay the conversion tax from…</label><select id="payFrom"><option value="outside">Outside cash (taxable account)</option><option value="withheld">Withheld from the conversion itself</option></select></div>
+<div><label>Tax drag on outside taxable cash (% of return lost yearly to tax/fees)</label><input id="drag" type="number" step="0.1" value="15"></div>
+</div><p class="note">Paying from outside cash is the quiet superpower of a conversion: the full amount lands in the Roth, and the tax dollars you hand over would otherwise have grown with a tax drag. Withholding shrinks what actually converts. This tool prices that difference honestly — it does not guess your bracket for you, and it is not tax advice.</p></div>
+
+<div class="card hero"><div class="seal" id="seal">—</div><div class="bignum" id="adv">$0</div><div id="advLabel">after-tax advantage of converting, at your horizon</div><p id="verdictText" class="note" style="color:var(--text)"></p></div>
+
+<div class="card"><h2>The Two Roads</h2><div id="roads"></div>
+<div class="bar"><div id="barA" style="background:var(--accent)"></div><div id="barB" style="background:var(--accent2)"></div></div>
+<p class="note">Gold = convert road · Velvet = leave-it-pre-tax road · both measured in spendable after-tax dollars at the horizon.</p>
+<div id="solvers"></div></div>
+
+<div class="card"><h2>If Retirement Taxes You Harder (or Softer)</h2><table><thead><tr><th>Retirement rate</th><th>Convert road</th><th>Pre-tax road</th><th>Advantage</th></tr></thead><tbody id="sens"></tbody></table>
+<p class="note">The whole bet is this table. A conversion is not a bet that markets rise — both roads ride the same market. It is a bet on your future tax rate versus today's.</p></div>
+
+<div class="card"><h2>Save This Case</h2><input id="caseName" placeholder="Case name — e.g. Gap-year conversion"><button class="primary" id="saveBtn">Save case</button><button id="copyBtn">Copy summary</button><div class="saved" id="savedList"></div><textarea id="summary" readonly></textarea></div>
+
+<p class="note" style="text-align:center">Built by The Bull Brew. Educational math only — brackets, IRMAA, state rules and your full return can move the real answer. Run big conversions past a CPA before you pull the trigger.</p>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const fmt=n=>'$'+Math.round(n).toLocaleString('en-US');
+const PRESETS={
+ 'Gap Year — Low Bracket':{balance:400000,conv:60000,rateNow:17,rateRet:24,years:18,ret:7,payFrom:'outside',drag:15},
+ 'Classic Bracket Fill':{balance:400000,conv:50000,rateNow:27,rateRet:22,years:15,ret:7,payFrom:'outside',drag:15},
+ 'Pre-RMD Window':{balance:900000,conv:100000,rateNow:24,rateRet:27,years:10,ret:6.5,payFrom:'outside',drag:15},
+ 'High-Earner Trap':{balance:250000,conv:50000,rateNow:40,rateRet:24,years:20,ret:7,payFrom:'withheld',drag:20}
+};
+function calc(o){
+ const g=Math.pow(1+o.ret/100,o.years);
+ const gTax=Math.pow(1+(o.ret/100)*(1-o.drag/100),o.years);
+ const taxNow=o.conv*o.rateNow/100;
+ let convertNet;
+ if(o.payFrom==='outside'){ convertNet=o.conv*g - taxNow*gTax; }
+ else { convertNet=(o.conv-taxNow)*g; }
+ const pretaxNet=o.conv*g*(1-o.rateRet/100);
+ const adv=convertNet-pretaxNet;
+ // break-even retirement rate: solve pretaxNet(rate)=convertNet
+ let lo=0,hi=90;
+ for(let i=0;i<60;i++){const mid=(lo+hi)/2; const v=o.conv*g*(1-mid/100); if(v>convertNet) lo=mid; else hi=mid;}
+ const beRate=(lo+hi)/2;
+ return {g,taxNow,convertNet,pretaxNet,adv,beRate};
+}
+function read(){return {balance:+$('balance').value||0,conv:+$('conv').value||0,rateNow:+$('rateNow').value||0,rateRet:+$('rateRet').value||0,years:+$('years').value||0,ret:+$('ret').value||0,payFrom:$('payFrom').value,drag:+$('drag').value||0};}
+function render(){
+ const o=read(); const r=calc(o);
+ const band=Math.max(1000,o.conv*0.03);
+ let seal,txt;
+ if(r.adv>band){seal='Convert It';txt='At these rates, paying the tax now buys you more spendable money later. The conversion wins by '+fmt(r.adv)+' on '+fmt(o.conv)+' converted.';}
+ else if(r.adv<-band){seal='Keep It Pre-Tax';txt='Today\u2019s rate is doing the damage. Leaving this money pre-tax wins by '+fmt(-r.adv)+' — a conversion here is a donation to the Treasury.';}
+ else {seal='Close Call';txt='The two roads land within '+fmt(band)+' of each other. Decide on other grounds: estate plans, RMD pressure, and whether you believe rates rise.';}
+ $('seal').textContent=seal;
+ $('adv').textContent=(r.adv>=0?'+':'−')+fmt(Math.abs(r.adv)).slice(0);
+ $('adv').textContent=(r.adv>=0?'+':'-')+fmt(Math.abs(r.adv));
+ $('verdictText').textContent=txt;
+ const tot=Math.max(r.convertNet,r.pretaxNet,1);
+ $('barA').style.width=(r.convertNet/tot*100)+'%'; $('barB').style.width=(r.pretaxNet/tot*100)+'%';
+ $('roads').innerHTML='<table><tr><th>Road</th><th>Tax paid now</th><th>Spendable at horizon</th></tr>'+
+ '<tr><td>Convert '+fmt(o.conv)+' now</td><td>'+fmt(r.taxNow)+'</td><td>'+fmt(r.convertNet)+'</td></tr>'+
+ '<tr><td>Leave it pre-tax</td><td>$0</td><td>'+fmt(r.pretaxNet)+'</td></tr></table>';
+ $('solvers').innerHTML='<p><strong style="color:var(--accent)">Break-even retirement rate: '+r.beRate.toFixed(1)+'%.</strong> If you\u2019ll be taxed above that in retirement, converting wins; below it, waiting wins. You are converting at '+o.rateNow+'% today against an expected '+o.rateRet+'% later. Unconverted balance left pre-tax: '+fmt(Math.max(o.balance-o.conv,0))+'.</p>';
+ let rows='';
+ [12,17,22,24,27,32,37].forEach(rt=>{const oo=Object.assign({},o,{rateRet:rt});const rr=calc(oo);rows+='<tr'+(rt===o.rateRet?' style="color:var(--accent);font-weight:bold"':'')+'><td>'+rt+'%</td><td>'+fmt(rr.convertNet)+'</td><td>'+fmt(rr.pretaxNet)+'</td><td>'+(rr.adv>=0?'+':'-')+fmt(Math.abs(rr.adv))+'</td></tr>';});
+ $('sens').innerHTML=rows;
+ $('summary').value='THE ROTH VERDICT — '+seal+'\nConvert '+fmt(o.conv)+' of '+fmt(o.balance)+' pre-tax · Tax today '+fmt(r.taxNow)+' at '+o.rateNow+'% · Paid from '+(o.payFrom==='outside'?'outside cash':'the conversion')+'\nHorizon '+o.years+' yrs at '+o.ret+'% · Convert road '+fmt(r.convertNet)+' vs pre-tax road '+fmt(r.pretaxNet)+' · Advantage '+(r.adv>=0?'+':'-')+fmt(Math.abs(r.adv))+'\nBreak-even retirement rate '+r.beRate.toFixed(1)+'% vs your expected '+o.rateRet+'%.';
+ renderSaved();
+}
+function renderSaved(){
+ let s=[]; try{s=JSON.parse(localStorage.getItem('roth-verdict')||'[]')}catch(e){}
+ $('savedList').innerHTML=s.length? s.map((c,i)=>'<div>'+c.name+' — '+c.seal+' · '+(c.adv>=0?'+':'-')+fmt(Math.abs(c.adv))+' <button data-i="'+i+'" class="del">Delete</button></div>').join('') : 'No saved cases yet.';
+ document.querySelectorAll('.del').forEach(b=>b.onclick=()=>{s.splice(+b.dataset.i,1);localStorage.setItem('roth-verdict',JSON.stringify(s));renderSaved();});
+}
+$('saveBtn').onclick=()=>{const o=read();const r=calc(o);let s=[];try{s=JSON.parse(localStorage.getItem('roth-verdict')||'[]')}catch(e){} s.push({name:$('caseName').value||'Untitled case',adv:r.adv,seal:$('seal').textContent,data:o});localStorage.setItem('roth-verdict',JSON.stringify(s));renderSaved();};
+$('copyBtn').onclick=()=>{$('summary').select();document.execCommand('copy');};
+Object.keys(PRESETS).forEach(k=>{const b=document.createElement('button');b.textContent=k;b.onclick=()=>{const p=PRESETS[k];Object.keys(p).forEach(f=>{if($(f))$(f).value=p[f];});render();};$('presets').appendChild(b);});
+['balance','conv','rateNow','rateRet','years','ret','payFrom','drag'].forEach(id=>{$(id).addEventListener('input',render);$(id).addEventListener('change',render);});
+render();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+</script></body></html>
